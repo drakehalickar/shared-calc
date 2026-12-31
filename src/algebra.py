@@ -115,4 +115,4 @@ def algebra(job):
 
 
 
-ALGEBRA_VERSION = "0.3.1"
+ALGEBRA_VERSION = "0.4.1"

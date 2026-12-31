@@ -8,6 +8,8 @@ def dispatch(request):
         return dict(status="ok", version=CORE_VERSION, modules=MODULES)
     if key in ("expression", "balances"):
         name = "base"
+    elif key == "numerical":
+        name = "numerical"
     elif key == "algebra":
         name = "algebra"
     elif key == "symbolic":

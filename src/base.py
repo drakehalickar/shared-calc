@@ -110,4 +110,4 @@ def balance(row):
 
 
 
-BASE_VERSION = "0.3.1"
+BASE_VERSION = "0.4.1"

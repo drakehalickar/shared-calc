@@ -1,13 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "shared-calc",
-  "version": "0.3.1",
-  "description": "Exact arithmetic, inventory, equations, polynomial calculus and matrices",
+  "version": "0.4.1",
+  "description": "Exact arithmetic, inventory, equations, polynomial calculus, matrices and numerical methods",
   "keywords": [
     "base",
     "algebra",
     "calculus",
-    "matrix"
+    "matrix",
+    "numerical"
   ],
   "extensions": {
     "com.openai": {
@@ -15,14 +16,15 @@
       "interface": {
         "displayName": "Shared Calc",
         "shortDescription": "Exact local mathematics",
-        "longDescription": "Exact arithmetic, inventory, equations, polynomial calculus and matrices. Standalone local Python 3.10+ skill with bounded rational inputs. Includes base, algebra, calculus, matrix. No external service required.",
+        "longDescription": "Exact arithmetic, inventory, equations, polynomial calculus, matrices and numerical methods. Standalone local Python 3.10+ skill with bounded rational inputs. Includes base, algebra, calculus, matrix, numerical. No external service required.",
         "developerName": "Omnissia",
         "category": "Productivity",
         "capabilities": [
           "Arithmetic and stock balances",
           "Powers and exact equations",
           "Polynomial calculus",
-          "Exact matrix operations"
+          "Exact matrix operations",
+          "Bounded numerical methods"
         ],
         "defaultPrompt": [
           "List the modules in this calculator using its capabilities request."

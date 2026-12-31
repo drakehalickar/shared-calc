@@ -61,4 +61,4 @@ def matrix(job, op):
 
 
 
-MATRIX_VERSION = "0.3.1"
+MATRIX_VERSION = "0.4.1"

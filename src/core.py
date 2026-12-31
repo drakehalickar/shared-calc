@@ -41,4 +41,4 @@ def reject(_):
 
 
 
-CORE_VERSION = "0.3.1"
+CORE_VERSION = "0.4.1"

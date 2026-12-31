@@ -47,4 +47,4 @@ def polynomial(job, op):
 
 
 
-CALCULUS_VERSION = "0.3.1"
+CALCULUS_VERSION = "0.4.1"
