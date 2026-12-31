@@ -1,33 +1,37 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "shared-calc",
-  "version": "0.1.1",
-  "description": "Check inventory balances in batches, recover one missing count per row and solve linear equations with exact fractions.",
+  "version": "0.2.0",
+  "description": "Check inventory balances and solve bounded exact arithmetic, quadratic equations and linear systems locally.",
   "keywords": [
     "arithmetic",
     "inventory",
     "reconciliation",
     "fractions",
-    "linear-equations"
+    "linear-equations",
+    "quadratics",
+    "linear-systems"
   ],
   "extensions": {
     "com.openai": {
       "requires_local_executor": true,
       "interface": {
         "displayName": "Shared Calc",
-        "shortDescription": "Reconcile inventory counts",
-        "longDescription": "Reconcile up to 64 stock rows at once. Compare expected and recorded closing counts, recover one missing quantity per row, or flag impossible counts. Check arithmetic and linear equations with exact rational results. Runs a bundled Python 3.10+ script locally using the standard library. Requires numeric input and consistent units. Cannot verify source records or infer missing business rules.",
+        "shortDescription": "Exact algebra and stock checks",
+        "longDescription": "For people checking calculations, stock counts and small equation systems. Solve one quadratic or up to 12 linear equations in 8 variables with rational coefficients. Get exact fractions, real radicals or a parameterized family. Check up to 64 inventory rows. Requires local Python 3.10+. Integer families and arbitrary constraints are unsupported. Source records and units need separate verification.",
         "developerName": "Omnissia",
         "category": "Productivity",
         "capabilities": [
           "Check stock balances",
           "Recover missing counts",
-          "Verify linear equations"
+          "Verify linear equations",
+          "Solve quadratics",
+          "Solve linear systems"
         ],
         "defaultPrompt": [
           "Check this stock row: opening 12, received 2, issued 5, closing 10.",
           "Find the missing receipt for opening 12, issued 5 and closing 9.",
-          "Solve 5*x+3=2*x+2 and verify the answer."
+          "Solve x+y=5 and x-y=1 over the rationals."
         ],
         "brandColor": "#124C52",
         "logo": "./assets/mark.svg",
