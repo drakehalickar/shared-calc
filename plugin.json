@@ -1,0 +1,42 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "shared-calc",
+  "version": "0.1.1",
+  "description": "Check inventory balances in batches, recover one missing count per row and solve linear equations with exact fractions.",
+  "keywords": [
+    "arithmetic",
+    "inventory",
+    "reconciliation",
+    "fractions",
+    "linear-equations"
+  ],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Shared Calc",
+        "shortDescription": "Reconcile inventory counts",
+        "longDescription": "Reconcile up to 64 stock rows at once. Compare expected and recorded closing counts, recover one missing quantity per row, or flag impossible counts. Check arithmetic and linear equations with exact rational results. Runs a bundled Python 3.10+ script locally using the standard library. Requires numeric input and consistent units. Cannot verify source records or infer missing business rules.",
+        "developerName": "Omnissia",
+        "category": "Productivity",
+        "capabilities": [
+          "Check stock balances",
+          "Recover missing counts",
+          "Verify linear equations"
+        ],
+        "defaultPrompt": [
+          "Check this stock row: opening 12, received 2, issued 5, closing 10.",
+          "Find the missing receipt for opening 12, issued 5 and closing 9.",
+          "Solve 5*x+3=2*x+2 and verify the answer."
+        ],
+        "brandColor": "#124C52",
+        "logo": "./assets/mark.svg",
+        "composerIcon": "./assets/mark.svg"
+      }
+    }
+  },
+  "author": {
+    "name": "Omnissia"
+  },
+  "license": "MIT"
+}
