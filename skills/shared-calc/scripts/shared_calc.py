@@ -5,6 +5,46 @@ import sys
 from fractions import Fraction as F
 
 
+def _check(ok):
+    if not ok:
+        raise ArithmeticError("Substitution failed")
+
+
+def require(condition):
+    if not condition:
+        raise ValueError("Invalid algebra input")
+
+
+def scalar(v):
+    if type(v) is int:
+        require(abs(v) < 10**12)
+        return F(v)
+    require(type(v) is str and re.fullmatch(r"-?[0-9]{1,12}(?:/[0-9]{1,12})?", v))
+    return F(v)
+
+
+def bounded(q):
+    if max(q.numerator.bit_length(), q.denominator.bit_length()) > 1024:
+        raise OverflowError("Size limit")
+    return q
+
+
+def distinct(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate key")
+    return obj
+
+
+def reject(_):
+    raise ValueError("Use integer counts and quote arithmetic expressions")
+
+
+
+CORE_VERSION = "0.3.1"
+
+
+# Module: base
 def number(value):
     if type(value) not in (str, int) or not re.fullmatch(r"[+-]?[0-9]{1,18}(?:[.,][0-9]{1,9})?", str(value)):
         raise ValueError("Invalid number (18 digits plus up to 9 fractional digits)")
@@ -20,11 +60,6 @@ def fmt(n):
             s = str(abs(n.numerator) * (10**k // n.denominator)).zfill(k+1)
             return ("-" if n < 0 else "") + s[:-k] + "." + s[-k:]
     return str(n)
-
-
-def _check(ok):
-    if not ok:
-        raise ArithmeticError("Substitution failed")
 
 
 def calculate(expression):
@@ -121,25 +156,11 @@ def balance(row):
             "expected": result["left"], "actual": result["right"]}
 
 
-def require(condition):
-    if not condition:
-        raise ValueError("Invalid algebra input")
+
+BASE_VERSION = "0.3.1"
 
 
-def scalar(v):
-    if type(v) is int:
-        require(abs(v) < 10**12)
-        return F(v)
-    require(type(v) is str and re.fullmatch(r"-?[0-9]{1,12}(?:/[0-9]{1,12})?", v))
-    return F(v)
-
-
-def bounded(q):
-    if max(q.numerator.bit_length(), q.denominator.bit_length()) > 1024:
-        raise OverflowError("Size limit")
-    return q
-
-
+# Module: algebra
 def square_floor(n):
     low, high = 0, 1 << ((n.bit_length()+1)//2)
     while high-low > 1:
@@ -256,37 +277,189 @@ def algebra(job):
     return dict(result, domain=domain)
 
 
+
+ALGEBRA_VERSION = "0.3.1"
+
+
+# Module: calculus
+def derivative(poly):
+    return {k-1: bounded(k*v) for k,v in poly.items() if k}
+
+
+def primitive(poly):
+    return {k+1: bounded(v/(k+1)) for k,v in poly.items()}
+
+
+def at(poly, x):
+    value = F(0)
+    for k in range(max(poly, default=-1), -1, -1):
+        value = bounded(bounded(value*x) + poly.get(k, 0))
+    return value
+
+
+def polynomial(job, op):
+    keys = {"op", "terms"}
+    if op == "definite":
+        keys.add("bounds")
+    require(set(job) == keys)
+    terms = job["terms"]
+    require(type(terms) is list and len(terms) <= 64)
+    poly = {}
+    for pair in terms:
+        require(type(pair) is list and len(pair) == 2)
+        k, v = pair
+        require(type(k) is int and 0 <= k <= 32)
+        poly[k] = bounded(poly.get(k, 0) + scalar(v))
+    poly = {k:v for k,v in poly.items() if v}
+    result = dict(status="ok")
+    if op == "derivative":
+        poly = derivative(poly)
+    elif op in ("integral", "definite"):
+        if op == "definite":
+            limits = job["bounds"]
+            require(type(limits) is list and len(limits) == 2)
+            lo, hi = map(scalar, limits)
+        anti = primitive(poly)
+        _check(derivative(anti) == poly)
+        if op == "definite":
+            value = F(0) if lo == hi else bounded(at(anti, hi)-at(anti, lo))
+            return dict(status="ok", value=str(value))
+        result["constant"] = "+C"
+        poly = anti
+    result["terms"] = [[k,str(poly[k])] for k in sorted(poly, reverse=True)]
+    return result
+
+
+
+CALCULUS_VERSION = "0.3.1"
+
+
+# Module: matrix
+def read_matrix(rows):
+    require(type(rows) is list and 1 <= len(rows) <= 6)
+    require(all(type(r) is list and 1 <= len(r) == len(rows[0]) <= 6 for r in rows))
+    return [list(map(scalar, r)) for r in rows]
+
+
+def product(a, b):
+    require(len(a[0]) == len(b))
+
+    def dot(row, col):
+        total = F(0)
+        for x,y in zip(row, col):
+            total = bounded(total + bounded(x*y))
+        return total
+
+    return [[dot(r,c) for c in zip(*b)] for r in a]
+
+
+def reduce_square(a, unit, invert):
+    m = [r + (u if invert else []) for r,u in zip(a, unit)]
+    det = F(1)
+    for j in range(len(a)):
+        i = next((i for i in range(j, len(a)) if m[i][j]), None)
+        if i is None:
+            return F(0), None
+        if i != j:
+            m[j], m[i] = m[i], m[j]
+            det = -det
+        pivot = m[j][j]
+        det = bounded(det*pivot)
+        m[j] = [bounded(v/pivot) for v in m[j]]
+        for i,row in enumerate(m):
+            if i != j and row[j]:
+                m[i] = [bounded(x-bounded(row[j]*y)) for x,y in zip(row,m[j])]
+    return det, [r[len(a):] for r in m] if invert else None
+
+
+def matrix(job, op):
+    binary = op in ("add", "multiply")
+    require(set(job) == ({"op","a","b"} if binary else {"op","a"}))
+    a = read_matrix(job["a"])
+    n = len(a)
+    if binary:
+        b = read_matrix(job["b"])
+        if op == "multiply":
+            out = product(a,b)
+        else:
+            require(n == len(b) and len(a[0]) == len(b[0]))
+            out = [[bounded(x+y) for x,y in zip(r,s)] for r,s in zip(a,b)]
+    else:
+        require(n == len(a[0]))
+        unit = [[F(i == j) for j in range(n)] for i in range(n)]
+        det, out = reduce_square(a, unit, op == "inverse")
+        if op == "determinant":
+            return dict(status="ok", value=str(det))
+        if not det:
+            return dict(status="singular")
+        _check(product(a,out) == unit)
+        _check(product(out,a) == unit)
+    return dict(status="ok", matrix=[list(map(str,r)) for r in out])
+
+
+
+MATRIX_VERSION = "0.3.1"
+
+
+RELEASE = "0.3.1"
+MODULES = {"base": BASE_VERSION, "algebra": ALGEBRA_VERSION, "calculus": CALCULUS_VERSION, "matrix": MATRIX_VERSION}
+
+
 def dispatch(request):
-    if type(request) is dict and set(request) == {"algebra"}:
-        try:
-            return algebra(request["algebra"])
-        except OverflowError:
-            return dict(status="unsupported", reason="size_limit")
-        except ArithmeticError as exc:
-            if isinstance(exc, ZeroDivisionError):
-                raise ValueError("Zero denominator") from None
+    require(type(request) is dict and len(request) == 1)
+    key, job = next(iter(request.items()))
+    if CORE_VERSION != RELEASE or any(v != RELEASE for v in MODULES.values()):
+        return dict(status="unsupported", reason="version_mismatch")
+    if key == "capabilities":
+        require(job is True)
+        return dict(status="ok", version=CORE_VERSION, modules=MODULES)
+    if key in ("expression", "balances"):
+        name = "base"
+    elif key == "algebra":
+        name = "algebra"
+    elif key == "symbolic":
+        require(type(job) is dict)
+        op = job.get("op")
+        require(type(op) is str and re.fullmatch("[a-z_]{1,32}", op))
+        if op in ("eval", "exec", "import", "shell", "open", "compile"):
+            return dict(status="forbidden")
+        if op in ("normalize", "derivative", "integral", "definite"):
+            name = "calculus"
+        elif op in ("add", "multiply", "determinant", "inverse"):
+            name = "matrix"
+        else:
+            return dict(status="unsupported", reason="operation")
+    else:
+        raise ValueError("Unknown request")
+    if name not in MODULES:
+        return dict(status="unsupported", reason="module_missing", module=name)
+    try:
+        if key == "expression":
+            return calculate(job)
+        if key == "balances":
+            require(type(job) is list and 1 <= len(job) <= 64)
+            return [balance(row) for row in job]
+        if name == "algebra":
+            return algebra(job)
+        if name == "calculus":
+            return polynomial(job, op)
+        if name == "matrix":
+            return matrix(job, op)
+        raise ValueError("Invalid route")
+    except OverflowError:
+        return dict(status="unsupported", reason="size_limit")
+    except ZeroDivisionError:
+        raise ValueError("Zero denominator") from None
+    except ArithmeticError:
+        if name == "base":
+            raise
+        if name == "algebra":
             return dict(status="unsupported", reason="verification_failed")
-    if type(request) is not dict:
-        raise ValueError("Expected one JSON object")
-    if set(request) == {"expression"}:
-        return calculate(request["expression"])
-    if set(request) == {"balances"}:
-        rows = request["balances"]
-        if type(rows) is not list or not 1 <= len(rows) <= 64:
-            raise ValueError("Expected 1 to 64 rows")
-        return [balance(row) for row in rows]
-    raise ValueError("Use exactly one key: expression or balances")
+        return dict(status="verification_failed")
 
 
-def distinct(pairs):
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError("Duplicate key")
-    return obj
-
-
-def reject(_):
-    raise ValueError("Use integer counts and quote arithmetic expressions")
+def symbolic(job):
+    return dispatch({"symbolic": job})
 
 
 def main():
@@ -310,4 +483,5 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
 
